@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-neutral-950 text-neutral-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>D&D 5.5e (2024) Character Forge - Red Dawn Nexus</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Cinzel & Inter & Fira Code -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Fira+Code:wght@400;600&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        horde: {
+                            50: '#fff1f2',
+                            100: '#ffe4e6',
+                            500: '#f43f5e',
+                            600: '#e11d48',
+                            700: '#be123c',
+                            800: '#9f1239',
+                            900: '#881337',
+                            950: '#4c0519',
+                        },
+                        gold: {
+                            300: '#fde047',
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                            800: '#92400e',
+                            950: '#451a03',
+                        }
+                    },
+                    fontFamily: {
+                        fantasy: ['Cinzel', 'serif'],
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['"Fira Code"', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        .text-shadow-glow {
+            text-shadow: 0 0 10px rgba(225, 29, 72, 0.7), 0 0 20px rgba(225, 29, 72, 0.4);
+        }
+        .text-shadow-gold {
+            text-shadow: 0 0 10px rgba(245, 158, 11, 0.7);
+        }
+        .box-glow {
+            box-shadow: 0 0 15px rgba(225, 29, 72, 0.25), inset 0 0 15px rgba(225, 29, 72, 0.1);
+        }
+        .box-glow-gold {
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.3), inset 0 0 15px rgba(245, 158, 11, 0.15);
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0a0a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #881337;
+            border-radius: 3px;
+        }
+
+        .scanlines {
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.25) 50%
+            ), linear-gradient(
+                90deg,
+                rgba(255, 0, 0, 0.03),
+                rgba(0, 255, 0, 0.01),
+                rgba(0, 0, 255, 0.03)
+            );
+            background-size: 100% 3px, 3px 100%;
+            pointer-events: none;
+        }
+
+        @keyframes d20Tumble {
+            0% { transform: rotate(0deg) scale(0.3) rotateX(0deg); opacity: 0; }
+            50% { transform: rotate(540deg) scale(1.2) rotateX(180deg); opacity: 1; }
+            100% { transform: rotate(1080deg) scale(1) rotateX(360deg); opacity: 1; }
+        }
+        .animate-d20 {
+            animation: d20Tumble 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .tab-btn.active {
+            border-color: #f43f5e;
+            background-color: #4c0519;
+            color: #ffffff;
+            box-shadow: 0 0 10px rgba(244, 63, 94, 0.4);
+        }
+    </style>
+</head>
+<body class="h-full bg-neutral-950 text-neutral-100 font-sans antialiased selection:bg-horde-700 selection:text-white relative overflow-x-hidden flex flex-col min-h-screen">
+
+    <div class="fixed inset-0 scanlines z-40"></div>
+    <canvas id="particleCanvas" class="fixed inset-0 z-0 pointer-events-none opacity-40"></canvas>
+
+    <!-- NOTIFICATION TOAST -->
+    <div id="toast" class="fixed top-5 right-5 z-50 transform translate-x-[120%] transition-transform duration-300 bg-neutral-900 border-2 border-gold-400 text-gold-300 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 box-glow-gold pointer-events-none">
+        <i class="fa-solid fa-scroll text-xl text-gold-400"></i>
+        <div>
+            <div class="font-fantasy font-bold text-sm text-gold-400" id="toastTitle">System Alert</div>
+            <div class="text-xs font-mono text-neutral-200" id="toastMessage">Character state updated successfully.</div>
+        </div>
+    </div>
+
+    <!-- MAIN INTERFACE LAYOUT WITH EQUALIZED PANEL HEIGHTS -->
+    <div class="relative z-10 flex flex-col lg:flex-row min-h-screen w-full max-w-[1920px] mx-auto px-3 py-3 gap-3">
+        
+        <!-- LEFT SIDEBAR: LIVE HERO SHEET PREVIEW -->
+        <aside class="w-full lg:w-80 bg-neutral-900/90 border border-horde-900/80 rounded-xl p-3.5 backdrop-blur box-glow shrink-0 flex flex-col gap-3 lg:h-[calc(100vh-1.5rem)] lg:sticky top-3 overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-horde-900/60 pb-2">
+                <h3 class="font-fantasy font-bold text-base text-horde-400 uppercase tracking-wider flex items-center gap-2">
+                    <i class="fa-solid fa-user-shield text-horde-500"></i> Hero Sheet
+                </h3>
+                <span class="text-[10px] font-mono bg-horde-950 border border-horde-800 px-2 py-0.5 rounded text-gold-400 font-bold">5.5e PHB</span>
+            </div>
+
+            <!-- Identity Box -->
+            <div class="bg-neutral-950 border border-neutral-800 rounded-lg p-3 space-y-1">
+                <div class="text-base font-fantasy font-bold text-gold-400 truncate" id="sidebarName">Valerius Dawnblade</div>
+                <div class="text-xs text-neutral-300 font-mono flex justify-between">
+                    <span id="sidebarSpecies">Human</span>
+                    <span class="text-horde-400 font-bold" id="sidebarClass">Fighter 1</span>
+                </div>
+                <div class="text-[11px] text-neutral-400 italic" id="sidebarBackground">Background: Soldier</div>
+            </div>
+
+            <!-- Calculated Vital Stats Grid with Source Breakdown Badges -->
+            <div class="grid grid-cols-4 gap-1.5 text-center">
+                <div class="bg-neutral-950 border border-neutral-800 p-2 rounded relative group">
+                    <div class="text-[10px] font-mono text-neutral-400 uppercase">HP</div>
+                    <div class="text-sm font-bold text-emerald-400 font-mono" id="sidebarHP">12</div>
+                    <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 hidden group-hover:block bg-neutral-900 border border-neutral-700 text-[10px] text-neutral-200 p-1.5 rounded shadow-xl whitespace-nowrap z-30 font-mono" id="tooltipHP">Hit Die + CON Mod</div>
+                </div>
+                <div class="bg-neutral-950 border border-neutral-800 p-2 rounded relative group">
+                    <div class="text-[10px] font-mono text-neutral-400 uppercase">AC</div>
+                    <div class="text-sm font-bold text-gold-400 font-mono" id="sidebarAC">16</div>
+                    <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 hidden group-hover:block bg-neutral-900 border border-neutral-700 text-[10px] text-neutral-200 p-1.5 rounded shadow-xl whitespace-nowrap z-30 font-mono" id="tooltipAC">Armor + DEX Mod</div>
+                </div>
+                <div class="bg-neutral-950 border border-neutral-800 p-2 rounded relative group">
+                    <div class="text-[10px] font-mono text-neutral-400 uppercase">INIT</div>
+                    <div class="text-sm font-bold text-horde-400 font-mono" id="sidebarInit">+2</div>
+                    <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 hidden group-hover:block bg-neutral-900 border border-neutral-700 text-[10px] text-neutral-200 p-1.5 rounded shadow-xl whitespace-nowrap z-30 font-mono" id="tooltipInit">DEX Mod + Feat</div>
+                </div>
+                <div class="bg-neutral-950 border border-neutral-800 p-2 rounded relative group">
+                    <div class="text-[10px] font-mono text-neutral-400 uppercase">PROF</div>
+                    <div class="text-sm font-bold text-purple-400 font-mono" id="sidebarProf">+2</div>
+                    <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 hidden group-hover:block bg-neutral-900 border border-neutral-700 text-[10px] text-neutral-200 p-1.5 rounded shadow-xl whitespace-nowrap z-30 font-mono">Based on Level</div>
+                </div>
+            </div>
+
+            <!-- Ability Scores Summary Grid with Source Subtext & Total Score Counter -->
+            <!-- Ability Scores Summary Grid with Source Subtext & Individual Attribute Totals -->
+            <div class="bg-neutral-950 border border-neutral-800 rounded-lg p-2.5">
+                <div class="text-xs font-mono font-bold text-horde-400 uppercase mb-2 flex items-center justify-between">
+                    <span><i class="fa-solid fa-dice-d20 text-horde-500 mr-1"></i> Ability Scores & Totals</span>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5 text-xs" id="sidebarStatsGrid">
+                    <!-- Stat items dynamically filled with exact source breakdown -->
+                </div>
+            </div>
+
+            <!-- Key Features & Proficiencies Summary -->
+            <div class="bg-neutral-950 border border-neutral-800 rounded-lg p-2.5 space-y-2 text-xs flex-1">
+                <div>
+                    <div class="font-mono text-gold-400 uppercase font-bold text-[11px] mb-1"><i class="fa-solid fa-star text-gold-500 mr-1"></i> Origin Feat & Source</div>
+                    <div class="text-neutral-300 font-semibold" id="sidebarOriginFeat">Savage Attacker (Soldier)</div>
+                </div>
+                <div>
+                    <div class="font-mono text-horde-400 uppercase font-bold text-[11px] mb-1"><i class="fa-solid fa-crosshairs text-horde-500 mr-1"></i> Weapon Masteries</div>
+                    <div class="text-neutral-300" id="sidebarWeaponMasteries">None Selected</div>
+                </div>
+                <div>
+                    <div class="font-mono text-neutral-400 uppercase font-bold text-[11px] mb-1"><i class="fa-solid fa-wand-magic-sparkles text-purple-400 mr-1"></i> Spellcasting</div>
+                    <div class="text-neutral-300" id="sidebarSpellcasting">None</div>
+                </div>
+            </div>
+
+            <button onclick="app.switchTab('sheet'); app.rollDice('1d20 + ' + app.character.getMod('str'), 'Quick STR Check');" class="w-full bg-horde-950 hover:bg-horde-900 border border-horde-700 text-horde-300 font-fantasy font-bold py-2 px-3 rounded-lg text-xs transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-dice-d20 text-gold-400"></i> Open Dice Roller
+            </button>
+        </aside>
+
+        <!-- MAIN CREATOR WORKSPACE CONTAINER -->
+        <div class="flex-1 flex flex-col lg:h-[calc(100vh-1.5rem)] lg:sticky top-3 w-full min-w-0">
+            
+            <!-- HEADER NAV TABS -->
+            <header class="bg-neutral-900/90 border border-horde-900/80 rounded-xl p-2 mb-3 backdrop-blur box-glow shrink-0">
+                <div class="flex items-center justify-between border-b border-neutral-800 pb-2 mb-2 px-2">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-dragon text-horde-500 text-2xl animate-pulse"></i>
+                        <div>
+                            <h1 class="font-fantasy font-bold text-lg md:text-xl text-horde-500 tracking-wider text-shadow-glow">
+                                D&D 5.5e <span class="text-gold-400">CHARACTER FORGE</span>
+                            </h1>
+                            <p class="text-[10px] md:text-xs text-neutral-400 font-mono">2024 PLAYER'S HANDBOOK 1-TO-1 SYSTEM RULESET</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="app.resetCharacter()" class="text-xs font-mono bg-neutral-950 hover:bg-neutral-800 text-neutral-400 hover:text-horde-400 border border-neutral-800 px-3 py-1.5 rounded-lg transition">
+                            <i class="fa-solid fa-rotate-left mr-1"></i> Reset
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs Grid -->
+                <nav class="grid grid-cols-4 md:grid-cols-7 gap-1 text-xs font-mono">
+                    <button onclick="app.switchTab('origins')" id="tab-origins" class="tab-btn active p-2 rounded-lg border border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-white transition flex flex-col items-center gap-1 text-center">
+                        <i class="fa-solid fa-id-card text-base"></i>
+                        <span>1. Origins</span>
+                    </button>
+                    <button onclick="app.switchTab('species')" id="tab-species" class="tab-btn p-2 rounded-lg border border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-white transition flex flex-col items-center gap-1 text-center">
+                        <i class="fa-solid fa-dna text-base"></i>
+                        <span>2. Species</span>
+                    </button>
+                    <button onclick="app.switchTab('class')" id="tab-class" class="tab-btn p-2 rounded-lg border border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-white transition flex flex-col items-center gap-1 text-center">
+                        <i class="fa-solid fa-shield-halved text-base"></i>
+                        <span>3. Class</span>
+                    </button>
+                    <button onclick="app.switchTab('background')" id="tab-background" class="tab-btn p-2 rounded-lg border border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-white transition flex flex-col items-center gap-1 text-center">
+                        <i class="fa-solid fa-scroll text-base"></i>
+                        <span>4. Background</span>
+                    </button>
+                    <button onclick="app.switchTab('abilities')" id="tab-abilities" class="tab-btn p-2 rounded-lg border border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-white transition flex flex-col items-center gap-1 text-center">
+                        <i class="fa-solid fa-chart-simple text-base"></i>
+                        <span>5. Stats</span>
+                    </button>
+                    <button onclick="app.switchTab('equipment')" id="tab-equipment" class="tab-btn p-2 rounded-lg border border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-white transition flex flex-col items-center gap-1 text-center">
+                        <i class="fa-solid fa-hat-wizard text-base"></i>
+                        <span>6. Gear & Skills</span>
+                    </button>
+                    <button onclick="app.switchTab('sheet')" id="tab-sheet" class="tab-btn col-span-2 md:col-span-1 p-2 rounded-lg border border-gold-600 bg-gold-950/40 text-gold-400 hover:text-gold-300 font-bold transition flex flex-col items-center gap-1 text-center">
+                        <i class="fa-solid fa-file-invoice text-base"></i>
+                        <span>7. Sheet</span>
+                    </button>
+                </nav>
+            </header>
+
+            <!-- TAB CONTENT PANELS -->
+            <main class="flex-1 bg-neutral-900/90 border border-horde-900/80 rounded-xl p-4 md:p-6 backdrop-blur box-glow overflow-y-auto">
+
+                <!-- STEP 1: CORE ORIGINS -->
+                <section id="panel-origins" class="tab-panel space-y-5">
+                    <div class="border-b border-horde-900/60 pb-3">
+                        <h2 class="font-fantasy text-xl text-horde-400 font-bold"><i class="fa-solid fa-user-gear text-gold-400 mr-2"></i> Step 1: Core Identity & Level</h2>
+                        <p class="text-xs text-neutral-400 font-mono mt-1">Configure your character's name, alignment, campaign starting level, and narrative backstory.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-mono text-neutral-400 uppercase mb-1">Character Name</label>
+                            <input type="text" id="inputName" value="Valerius Dawnblade" oninput="app.updateOriginInfo()"
+                                class="w-full bg-neutral-950 border border-horde-900/80 rounded-lg px-3.5 py-2 text-white font-fantasy text-base focus:outline-none focus:border-horde-500 transition">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-mono text-neutral-400 uppercase mb-1">Alignment</label>
+                            <select id="inputAlignment" onchange="app.updateOriginInfo()"
+                                class="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3.5 py-2 text-white font-sans text-sm focus:outline-none focus:border-horde-500 transition">
+                                <option value="Lawful Good">Lawful Good</option>
+                                <option value="Neutral Good">Neutral Good</option>
+                                <option value="Chaotic Good">Chaotic Good</option>
+                                <option value="Lawful Neutral">Lawful Neutral</option>
+                                <option value="True Neutral">True Neutral</option>
+                                <option value="Chaotic Neutral">Chaotic Neutral</option>
+                                <option value="Lawful Evil">Lawful Evil</option>
+                                <option value="Neutral Evil">Neutral Evil</option>
+                                <option value="Chaotic Evil">Chaotic Evil</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-mono text-neutral-400 uppercase mb-1">Starting Level (1 - 20)</label>
+                            <div class="flex items-center gap-2">
+                                <input type="number" id="inputLevel" min="1" max="20" value="1" onchange="app.updateOriginInfo()"
+                                    class="w-full bg-neutral-950 border border-horde-900/80 rounded-lg px-3.5 py-2 text-gold-400 font-mono font-bold text-base focus:outline-none focus:border-horde-500 transition">
+                                <span class="text-xs font-mono text-neutral-400 whitespace-nowrap" id="xpDisplay">XP: 0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-mono text-neutral-400 uppercase mb-1">Personality, Ideals & Backstory</label>
+                        <textarea id="inputBackstory" rows="4" oninput="app.updateOriginInfo()" placeholder="Write your backstory, bonds, flaws, or 5.5e personality details here..."
+                            class="w-full bg-neutral-950 border border-neutral-800 rounded-lg p-3 text-sm text-neutral-200 focus:outline-none focus:border-horde-500 transition"></textarea>
+                    </div>
+
+                    <div class="flex justify-end pt-4">
+                        <button onclick="app.switchTab('species')" class="bg-gradient-to-r from-horde-700 to-horde-600 hover:from-horde-600 hover:to-horde-500 text-white font-fantasy font-bold px-6 py-2.5 rounded-lg border border-horde-400 transition flex items-center gap-2">
+                            Next: Select Species <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- STEP 2: SPECIES / LINEAGE WITH SUBRACES -->
+                <section id="panel-species" class="tab-panel space-y-5 hidden">
+                    <div class="border-b border-horde-900/60 pb-3">
+                        <h2 class="font-fantasy text-xl text-horde-400 font-bold"><i class="fa-solid fa-dna text-gold-400 mr-2"></i> Step 2: Species & Subraces (2024 PHB Ruleset)</h2>
+                        <p class="text-xs text-neutral-400 font-mono mt-1">Select your species and corresponding 5.5e official subrace (Elf, Dwarf, Gnome, Tiefling, Halfling, Dragonborn).</p>
+                    </div>
+
+                    <!-- Species Selection Grid -->
+                    <div class="grid grid-cols-2 md:grid-cols-5 gap-3" id="speciesGrid">
+                        <!-- Filled by JS -->
+                    </div>
+
+                    <!-- Subrace Selection Box -->
+                    <div id="subraceContainer" class="bg-neutral-950 border border-horde-900/80 rounded-xl p-4 space-y-2 hidden">
+                        <!-- Filled by JS -->
+                    </div>
+
+                    <!-- Selected Species Detailed View with Source Breakdown -->
+                    <div id="speciesDetailBox" class="bg-neutral-950 border border-horde-900 rounded-xl p-4 box-glow">
+                        <!-- Filled by JS -->
+                    </div>
+
+                    <div class="flex justify-between pt-4">
+                        <button onclick="app.switchTab('origins')" class="bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-fantasy font-bold px-5 py-2 rounded-lg transition">
+                            <i class="fa-solid fa-arrow-left"></i> Back
+                        </button>
+                        <button onclick="app.switchTab('class')" class="bg-gradient-to-r from-horde-700 to-horde-600 hover:from-horde-600 hover:to-horde-500 text-white font-fantasy font-bold px-6 py-2.5 rounded-lg border border-horde-400 transition flex items-center gap-2">
+                            Next: Choose Class <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- STEP 3: CLASS & SUBCLASS -->
+                <section id="panel-class" class="tab-panel space-y-5 hidden">
+                    <div class="border-b border-horde-900/60 pb-3">
+                        <h2 class="font-fantasy text-xl text-horde-400 font-bold"><i class="fa-solid fa-shield-halved text-gold-400 mr-2"></i> Step 3: Class & Subclass</h2>
+                        <p class="text-xs text-neutral-400 font-mono mt-1">Under 2024 D&D 5.5e rules, ALL classes choose their Subclass at Level 3. Select your core class below.</p>
+                    </div>
+
+                    <!-- Class Selection Grid -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="classListGrid">
+                        <!-- Filled by JS -->
+                    </div>
+
+                    <!-- Class Info & Subclass Picker Box -->
+                    <div id="classDetailBox" class="bg-neutral-950 border border-horde-900 rounded-xl p-4 box-glow space-y-4">
+                        <!-- Filled by JS -->
+                    </div>
+
+                    <div class="flex justify-between pt-4">
+                        <button onclick="app.switchTab('species')" class="bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-fantasy font-bold px-5 py-2 rounded-lg transition">
+                            <i class="fa-solid fa-arrow-left"></i> Back
+                        </button>
+                        <button onclick="app.switchTab('background')" class="bg-gradient-to-r from-horde-700 to-horde-600 hover:from-horde-600 hover:to-horde-500 text-white font-fantasy font-bold px-6 py-2.5 rounded-lg border border-horde-400 transition flex items-center gap-2">
+                            Next: Select Background <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- STEP 4: BACKGROUND & ORIGIN FEAT -->
+                <section id="panel-background" class="tab-panel space-y-5 hidden">
+                    <div class="border-b border-horde-900/60 pb-3">
+                        <h2 class="font-fantasy text-xl text-horde-400 font-bold"><i class="fa-solid fa-scroll text-gold-400 mr-2"></i> Step 4: Background & Origin Feat</h2>
+                        <p class="text-xs text-neutral-400 font-mono mt-1">2024 Rules: Backgrounds grant +2/+1 or +1/+1/+1 Ability Score Boosts, an Origin Feat, and Skill Proficiencies.</p>
+                    </div>
+
+                    <!-- Background Grid -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="backgroundGrid">
+                        <!-- Filled by JS -->
+                    </div>
+
+                    <!-- Background Details & ASI Customizer -->
+                    <div id="backgroundDetailBox" class="bg-neutral-950 border border-gold-900/60 rounded-xl p-4 box-glow-gold space-y-4">
+                        <!-- Filled by JS -->
+                    </div>
+
+                    <div class="flex justify-between pt-4">
+                        <button onclick="app.switchTab('class')" class="bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-fantasy font-bold px-5 py-2 rounded-lg transition">
+                            <i class="fa-solid fa-arrow-left"></i> Back
+                        </button>
+                        <button onclick="app.switchTab('abilities')" class="bg-gradient-to-r from-horde-700 to-horde-600 hover:from-horde-600 hover:to-horde-500 text-white font-fantasy font-bold px-6 py-2.5 rounded-lg border border-horde-400 transition flex items-center gap-2">
+                            Next: Assign Abilities <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- STEP 5: ABILITY SCORES -->
+                <section id="panel-abilities" class="tab-panel space-y-5 hidden">
+                    <div class="border-b border-horde-900/60 pb-3">
+                        <h2 class="font-fantasy text-xl text-horde-400 font-bold"><i class="fa-solid fa-chart-simple text-gold-400 mr-2"></i> Step 5: Ability Scores & Detailed Sources</h2>
+                        <p class="text-xs text-neutral-400 font-mono mt-1">Choose your score generation method. Every stat clearly displays its source breakdown (Base Score + Background ASI + Subrace Boosts).</p>
+                    </div>
+
+                    <!-- Generation Method Selector -->
+                    <div class="flex flex-wrap gap-2 border-b border-neutral-800 pb-3">
+                        <button onclick="app.setScoreMethod('standard')" id="btn-method-standard" class="px-3.5 py-1.5 rounded-lg text-xs font-mono border border-horde-600 bg-horde-950 text-white font-bold transition">Standard Array</button>
+                        <button onclick="app.setScoreMethod('pointbuy')" id="btn-method-pointbuy" class="px-3.5 py-1.5 rounded-lg text-xs font-mono border border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-white transition">Point Buy (27 pts)</button>
+                        <button onclick="app.setScoreMethod('roll')" id="btn-method-roll" class="px-3.5 py-1.5 rounded-lg text-xs font-mono border border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-white transition"><i class="fa-solid fa-dice-d20 text-gold-400 mr-1"></i> Manual Roll (4d6 drop lowest)</button>
+                        <button onclick="app.setScoreMethod('custom')" id="btn-method-custom" class="px-3.5 py-1.5 rounded-lg text-xs font-mono border border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-white transition">Custom Input</button>
+                    </div>
+
+                    <!-- Interactive Generator Tools (Point Buy / Roll UI) -->
+                    <div id="methodToolBox" class="bg-neutral-950 border border-neutral-800 p-3 rounded-lg text-xs font-mono">
+                        <!-- Filled by JS -->
+                    </div>
+
+                    <!-- Scores Customizer Grid with Source Subtext -->
+                    <div class="grid grid-cols-1 md:grid-cols-6 gap-3" id="abilityScoresGrid">
+                        <!-- Filled by JS -->
+                    </div>
+
+                    <div class="flex justify-between pt-4">
+                        <button onclick="app.switchTab('background')" class="bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-fantasy font-bold px-5 py-2 rounded-lg transition">
+                            <i class="fa-solid fa-arrow-left"></i> Back
+                        </button>
+                        <button onclick="app.switchTab('equipment')" class="bg-gradient-to-r from-horde-700 to-horde-600 hover:from-horde-600 hover:to-horde-500 text-white font-fantasy font-bold px-6 py-2.5 rounded-lg border border-horde-400 transition flex items-center gap-2">
+                            Next: Gear & Skills <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- STEP 6: EQUIPMENT, WEAPON MASTERY & FULL SKILL CUSTOMIZATION -->
+                <section id="panel-equipment" class="tab-panel space-y-5 hidden">
+                    <div class="border-b border-horde-900/60 pb-3">
+                        <h2 class="font-fantasy text-xl text-horde-400 font-bold"><i class="fa-solid fa-hat-wizard text-gold-400 mr-2"></i> Step 6: Gear, Masteries & Skills Customization</h2>
+                        <p class="text-xs text-neutral-400 font-mono mt-1">Fully customize your skill proficiencies (including human bonus skills), expertise, weapon masteries, and starting equipment.</p>
+                    </div>
+
+                    <!-- Fully Customizable Skills & Expertise Section -->
+                    <div class="bg-neutral-950 border border-horde-900 rounded-xl p-4 space-y-3">
+                        <div class="flex items-center justify-between border-b border-neutral-800 pb-2">
+                            <h3 class="font-fantasy font-bold text-sm text-gold-400"><i class="fa-solid fa-check-to-slot text-horde-500 mr-1.5"></i> Skill Proficiencies & Expertise</h3>
+                            <span class="text-xs font-mono text-neutral-400" id="skillSlotCount">Select Proficiencies & Expertise</span>
+                        </div>
+                        <p class="text-xs text-neutral-300 font-sans">Check boxes to toggle Skill Proficiencies. Humans and bards/rogues can select additional bonus skills freely!</p>
+                        <div class="grid grid-cols-2 md:grid-cols-3 gap-2 text-xs font-mono" id="skillCustomizerGrid">
+                            <!-- Filled by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Weapon Masteries Selector Section -->
+                    <div class="bg-neutral-950 border border-horde-900 rounded-xl p-4 space-y-3">
+                        <div class="flex items-center justify-between border-b border-neutral-800 pb-2">
+                            <h3 class="font-fantasy font-bold text-sm text-gold-400"><i class="fa-solid fa-crosshairs text-horde-500 mr-1.5"></i> 2024 Weapon Masteries</h3>
+                            <span class="text-xs font-mono text-neutral-400" id="masterySlotCount">Masteries Allowed: 2</span>
+                        </div>
+                        <div class="grid grid-cols-3 md:grid-cols-9 gap-1.5 text-center" id="weaponMasteryGrid">
+                            <!-- Filled by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Starting Equipment & Armor Selector -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-neutral-950 border border-neutral-800 rounded-xl p-4 space-y-3">
+                            <h3 class="font-fantasy font-bold text-sm text-gold-400 border-b border-neutral-800 pb-2"><i class="fa-solid fa-shield text-neutral-400 mr-1.5"></i> Armor Selection</h3>
+                            <div class="space-y-2 text-xs font-mono" id="armorSelectionList">
+                                <!-- Filled by JS -->
+                            </div>
+                        </div>
+
+                        <div class="bg-neutral-950 border border-neutral-800 rounded-xl p-4 space-y-3">
+                            <h3 class="font-fantasy font-bold text-sm text-gold-400 border-b border-neutral-800 pb-2"><i class="fa-solid fa-gavel text-neutral-400 mr-1.5"></i> Weapon Selection</h3>
+                            <div class="space-y-2 text-xs font-mono" id="weaponSelectionList">
+                                <!-- Filled by JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between pt-4">
+                        <button onclick="app.switchTab('abilities')" class="bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-fantasy font-bold px-5 py-2 rounded-lg transition">
+                            <i class="fa-solid fa-arrow-left"></i> Back
+                        </button>
+                        <button onclick="app.switchTab('sheet')" class="bg-gradient-to-r from-gold-600 to-gold-500 hover:from-gold-500 hover:to-gold-400 text-neutral-950 font-fantasy font-bold px-6 py-2.5 rounded-lg border border-gold-300 transition flex items-center gap-2">
+                            View Interactive Sheet <i class="fa-solid fa-file-invoice"></i>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- STEP 7: COMPREHENSIVE INTERACTIVE CHARACTER SHEET & EXPORT -->
+                <section id="panel-sheet" class="tab-panel space-y-5 hidden">
+                    
+                    <!-- Sheet Action Bar -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-horde-900/60 pb-3">
+                        <div>
+                            <h2 class="font-fantasy text-xl text-gold-400 font-bold flex items-center gap-2">
+                                <i class="fa-solid fa-scroll text-horde-500"></i> Interactive 2024 Character Sheet (with Source Breakdowns)
+                            </h2>
+                            <p class="text-xs text-neutral-400 font-mono">Live stats, source badges, dice rolling triggers, and export tools.</p>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs font-mono">
+                            <button onclick="app.exportJSON()" class="bg-neutral-950 hover:bg-neutral-800 text-gold-400 border border-gold-600/80 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-download"></i> Export JSON
+                            </button>
+                            <button onclick="app.exportTextSummary()" class="bg-neutral-950 hover:bg-neutral-800 text-neutral-200 border border-neutral-700 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-lines"></i> Copy Summary
+                            </button>
+                            <button onclick="window.print()" class="bg-horde-900 hover:bg-horde-800 text-white border border-horde-600 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-print"></i> Print Sheet
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Top Sheet Stats Grid Header with Source Tooltips -->
+                    <div class="grid grid-cols-2 md:grid-cols-6 gap-2 text-center font-mono">
+                        <div class="bg-neutral-950 border border-neutral-800 p-2.5 rounded-xl relative group">
+                            <div class="text-[10px] text-neutral-400 uppercase">Hit Points</div>
+                            <div class="text-lg font-bold text-emerald-400 font-fantasy" id="sheetHP">12 / 12</div>
+                            <div class="text-[9px] text-emerald-500">Hit Die + CON + Feat</div>
+                        </div>
+                        <div class="bg-neutral-950 border border-neutral-800 p-2.5 rounded-xl relative group">
+                            <div class="text-[10px] text-neutral-400 uppercase">Armor Class</div>
+                            <div class="text-lg font-bold text-gold-400 font-fantasy" id="sheetAC">16</div>
+                            <div class="text-[9px] text-gold-500" id="sheetACSource">Armor + DEX</div>
+                        </div>
+                        <div class="bg-neutral-950 border border-neutral-800 p-2.5 rounded-xl cursor-pointer hover:border-horde-500 transition" onclick="app.rollDice('1d20 + ' + app.character.getInitiative(), 'Initiative Roll')">
+                            <div class="text-[10px] text-neutral-400 uppercase">Initiative <i class="fa-solid fa-dice-d20 text-horde-500 ml-1"></i></div>
+                            <div class="text-lg font-bold text-horde-400 font-fantasy" id="sheetInit">+2</div>
+                            <div class="text-[9px] text-horde-500">DEX Mod + Alert Feat</div>
+                        </div>
+                        <div class="bg-neutral-950 border border-neutral-800 p-2.5 rounded-xl">
+                            <div class="text-[10px] text-neutral-400 uppercase">Prof. Bonus</div>
+                            <div class="text-lg font-bold text-purple-400 font-fantasy" id="sheetProf">+2</div>
+                            <div class="text-[9px] text-purple-500">Level Scaling</div>
+                        </div>
+                        <div class="bg-neutral-950 border border-neutral-800 p-2.5 rounded-xl">
+                            <div class="text-[10px] text-neutral-400 uppercase">Speed</div>
+                            <div class="text-lg font-bold text-white font-fantasy" id="sheetSpeed">30 ft</div>
+                            <div class="text-[9px] text-neutral-400">Species Trait</div>
+                        </div>
+                        <div class="bg-neutral-950 border border-neutral-800 p-2.5 rounded-xl">
+                            <div class="text-[10px] text-neutral-400 uppercase">Passive Perception</div>
+                            <div class="text-lg font-bold text-gold-300 font-fantasy" id="sheetPassivePerc">12</div>
+                            <div class="text-[9px] text-gold-500">10 + WIS + Prof</div>
+                        </div>
+                    </div>
+
+                    <!-- Core 3-Column Sheet Breakdown -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        
+                        <!-- Col 1: Attributes & Saving Throws with Exact Source Subtext -->
+                        <div class="space-y-4">
+                            <div class="bg-neutral-950 border border-neutral-800 rounded-xl p-3 space-y-2">
+                                <h3 class="font-fantasy font-bold text-xs text-gold-400 uppercase border-b border-neutral-800 pb-1">Ability Scores & Sources</h3>
+                                <div class="space-y-2 text-xs font-mono" id="sheetAbilitiesGrid">
+                                    <!-- Filled by JS with Source breakdown -->
+                                </div>
+                            </div>
+
+                            <div class="bg-neutral-950 border border-neutral-800 rounded-xl p-3 space-y-2">
+                                <h3 class="font-fantasy font-bold text-xs text-gold-400 uppercase border-b border-neutral-800 pb-1">Saving Throws</h3>
+                                <div class="space-y-1 text-xs font-mono" id="sheetSavesList">
+                                    <!-- Filled by JS -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Col 2: Skills & Expertise with Source Breakdown -->
+                        <div class="bg-neutral-950 border border-neutral-800 rounded-xl p-3 space-y-2">
+                            <div class="flex items-center justify-between border-b border-neutral-800 pb-1">
+                                <h3 class="font-fantasy font-bold text-xs text-gold-400 uppercase">Skill Proficiencies & Expertise</h3>
+                                <span class="text-[10px] font-mono text-neutral-400">Click to Roll</span>
+                            </div>
+                            <div class="space-y-1 text-xs font-mono max-h-[500px] overflow-y-auto pr-1" id="sheetSkillsList">
+                                <!-- Filled by JS -->
+                            </div>
+                        </div>
+
+                        <!-- Col 3: Actions, Spells & Features -->
+                        <div class="space-y-4">
+                            <div class="bg-neutral-950 border border-neutral-800 rounded-xl p-3 space-y-2">
+                                <h3 class="font-fantasy font-bold text-xs text-gold-400 uppercase border-b border-neutral-800 pb-1">Attacks & Weapon Masteries</h3>
+                                <div class="space-y-1.5 text-xs font-mono" id="sheetAttacksList">
+                                    <!-- Filled by JS -->
+                                </div>
+                            </div>
+
+                            <div class="bg-neutral-950 border border-neutral-800 rounded-xl p-3 space-y-2">
+                                <h3 class="font-fantasy font-bold text-xs text-gold-400 uppercase border-b border-neutral-800 pb-1">Features & Traits</h3>
+                                <div class="space-y-2 text-xs font-sans text-neutral-300" id="sheetFeaturesList">
+                                    <!-- Filled by JS -->
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Dice Roll Log -->
+                    <div class="bg-neutral-950 border border-horde-900 rounded-xl p-3 space-y-2 box-glow">
+                        <div class="flex items-center justify-between border-b border-neutral-800 pb-1.5">
+                            <h3 class="font-fantasy font-bold text-xs text-horde-400 uppercase flex items-center gap-1.5">
+                                <i class="fa-solid fa-dice-d20 text-gold-400"></i> Interactive Dice Roller & Log
+                            </h3>
+                            <button onclick="document.getElementById('sheetRollLog').innerHTML=''" class="text-[10px] font-mono text-neutral-500 hover:text-neutral-300">Clear Log</button>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs font-mono">
+                            <button onclick="app.rollDice('1d20', 'Flat D20 Roll')" class="px-2.5 py-1 bg-neutral-900 border border-neutral-700 hover:border-gold-500 rounded text-neutral-200">d20</button>
+                            <button onclick="app.rollDice('1d12', 'd12 Roll')" class="px-2.5 py-1 bg-neutral-900 border border-neutral-700 hover:border-gold-500 rounded text-neutral-200">d12</button>
+                            <button onclick="app.rollDice('1d10', 'd10 Roll')" class="px-2.5 py-1 bg-neutral-900 border border-neutral-700 hover:border-gold-500 rounded text-neutral-200">d10</button>
+                            <button onclick="app.rollDice('1d8', 'd8 Roll')" class="px-2.5 py-1 bg-neutral-900 border border-neutral-700 hover:border-gold-500 rounded text-neutral-200">d8</button>
+                            <button onclick="app.rollDice('1d6', 'd6 Roll')" class="px-2.5 py-1 bg-neutral-900 border border-neutral-700 hover:border-gold-500 rounded text-neutral-200">d6</button>
+                            <button onclick="app.rollDice('1d4', 'd4 Roll')" class="px-2.5 py-1 bg-neutral-900 border border-neutral-700 hover:border-gold-500 rounded text-neutral-200">d4</button>
+                        </div>
+                        <div id="sheetRollLog" class="bg-neutral-900/80 border border-neutral-800 rounded p-2 max-h-28 overflow-y-auto font-mono text-xs space-y-1">
+                            <div class="text-neutral-500 italic">Click any ability, saving throw, skill, or attack above to perform interactive dice rolls.</div>
+                        </div>
+                    </div>
+
+                </section>
+
+            </main>
+
+            <!-- FOOTER RELOCATED TO MIDDLE CONTAINER -->
+            <footer class="mt-2 border-t border-neutral-900 pt-2 text-center text-xs font-mono text-neutral-500 shrink-0">
+                D&D 5.5e (2024 Player's Handbook) System Forge • Built for DnD Tabletop Gaming
+            </footer>
+
+        </div>
+
+        <!-- RIGHT PANEL: CONTEXTUAL REFERENCE / SYSTEM MANUAL -->
+        <aside class="w-full lg:w-80 bg-neutral-900/90 border border-horde-900/80 rounded-xl p-3.5 backdrop-blur box-glow shrink-0 flex flex-col gap-2.5 lg:h-[calc(100vh-1.5rem)] lg:sticky top-3 overflow-y-auto">
+            <h3 class="font-fantasy font-bold text-base text-gold-400 uppercase tracking-wider border-b border-horde-900/60 pb-1.5 flex items-center gap-2">
+                <i class="fa-solid fa-book-bookmark text-horde-500"></i> Rules Compendium
+            </h3>
+
+            <div id="rulesContextContent" class="space-y-3 text-xs text-neutral-300 font-sans">
+                <!-- Dynamically populated rules reference based on active step -->
+            </div>
+        </aside>
+
+    </div>
+
+    <!-- D&D 5.5e (2024) DATABASE & APPLICATION ENGINE -->
+    <script>
+        // 5.5e DATA TABLES WITH FULL SUBRACES (2024 PHB Ruleset)
+        const DND2024_DATA = {
+            species: {
+                human: {
+                    name: 'Human',
+                    speed: 30,
+                    size: 'Medium or Small',
+                    hasSubraces: false,
+                    traits: ['Resourceful (Gain Inspiration after Short Rest)', 'Skillful (Gain extra Skill Proficiency)', 'Versatile (Gain extra Origin Feat)'],
+                    desc: 'Adaptable and ambitious, humans are found across all realms.'
+                },
+                elf: {
+                    name: 'Elf',
+                    speed: 30,
+                    size: 'Medium',
+                    darkvision: 60,
+                    hasSubraces: true,
+                    subraces: [
+                        { id: 'high_elf', name: 'High Elf', desc: 'Wizard cantrip & Teleportation lineage', bonus: 'Int innate magic' },
+                        { id: 'wood_elf', name: 'Wood Elf', desc: 'Speed 35ft, Mask of the Wild', bonus: '+5ft Speed' },
+                        { id: 'drow', name: 'Drow (Dark Elf)', desc: 'Superior Darkvision (120ft), Faerie Fire magic', bonus: '120ft Darkvision' }
+                    ],
+                    traits: ['Fey Ancestry (Advantage vs Charm)', 'Keen Senses', 'Trance'],
+                    desc: 'Magical lineage with acute senses and innate planar affinity.'
+                },
+                dwarf: {
+                    name: 'Dwarf',
+                    speed: 30,
+                    size: 'Medium',
+                    darkvision: 120,
+                    hasSubraces: true,
+                    subraces: [
+                        { id: 'hill_dwarf', name: 'Hill Dwarf', desc: 'Dwarven Toughness (+1 HP per level)', bonus: '+1 Max HP / Level' },
+                        { id: 'mountain_dwarf', name: 'Mountain Dwarf', desc: 'Armor & Weapon Training heritage', bonus: 'Martial resilience' }
+                    ],
+                    traits: ['Dwarven Resilience (Poison resistance)', 'Stonecunning'],
+                    desc: 'Resilient and sturdy, forged in underground mountain strongholds.'
+                },
+                halfling: {
+                    name: 'Halfling',
+                    speed: 30,
+                    size: 'Small',
+                    hasSubraces: true,
+                    subraces: [
+                        { id: 'lightfoot', name: 'Lightfoot', desc: 'Naturally Stealthy behind larger creatures', bonus: 'Stealth hide bonus' },
+                        { id: 'stout', name: 'Stout', desc: 'Stout Resilience (Poison advantage/resistance)', bonus: 'Poison resistance' }
+                    ],
+                    traits: ['Lucky (Reroll nat 1s)', 'Brave (Advantage vs Frightened)'],
+                    desc: 'Small in stature, blessed with extraordinary good fortune.'
+                },
+                dragonborn: {
+                    name: 'Dragonborn',
+                    speed: 30,
+                    size: 'Medium',
+                    darkvision: 60,
+                    hasSubraces: true,
+                    subraces: [
+                        { id: 'chromatic', name: 'Chromatic Dragonborn', desc: 'Acid, Cold, Fire, Lightning, or Poison breath', bonus: 'Elemental Breath & Immunity' },
+                        { id: 'metallic', name: 'Metallic Dragonborn', desc: 'Fire, Lightning, Acid, or Radiant breath', bonus: 'Repulsion / Enervating Breath' },
+                        { id: 'gem', name: 'Gem Dragonborn', desc: 'Force, Psychic, Necrotic breath & Flight', bonus: 'Psionic Flight' }
+                    ],
+                    traits: ['Breath Weapon', 'Draconic Resistance'],
+                    desc: 'Carries the heritage of majestic chromatic, metallic, or gem dragons.'
+                },
+                gnome: {
+                    name: 'Gnome',
+                    speed: 30,
+                    size: 'Small',
+                    darkvision: 60,
+                    hasSubraces: true,
+                    subraces: [
+                        { id: 'forest_gnome', name: 'Forest Gnome', desc: 'Speak with Small beasts, Minor Illusion cantrip', bonus: 'Innate illusion magic' },
+                        { id: 'rock_gnome', name: 'Rock Gnome', desc: 'Tinker expertise, Clockwork toy creation', bonus: 'Tinker proficiency' }
+                    ],
+                    traits: ['Gnomish Cunning (Advantage on INT/WIS/CHA saves)'],
+                    desc: 'Inquisitive inventors and magic enthusiasts with vibrant spirits.'
+                },
+                tiefling: {
+                    name: 'Tiefling',
+                    speed: 30,
+                    size: 'Medium or Small',
+                    darkvision: 60,
+                    hasSubraces: true,
+                    subraces: [
+                        { id: 'abyssal', name: 'Abyssal Tiefling', desc: 'Resistance to Cold/Poison, Ray of Sickness magic', bonus: 'Abyssal resilience' },
+                        { id: 'chthonic', name: 'Chthonic Tiefling', desc: 'Resistance to Necrotic, Chill Touch / Inflict Wounds', bonus: 'Underworld touch' },
+                        { id: 'infernal', name: 'Infernal Tiefling', desc: 'Resistance to Fire, Thaumaturgy / Hellish Rebuke', bonus: 'Hellfire resistance' }
+                    ],
+                    traits: ['Fiendish Legacy', 'Fire Resistance'],
+                    desc: 'Touched by the infernal planes, commanding fire and shadow.'
+                },
+                orc: {
+                    name: 'Orc',
+                    speed: 30,
+                    size: 'Medium',
+                    hasSubraces: false,
+                    traits: ['Adrenaline Rush (Dash as bonus action)', 'Relentless Endurance (Drop to 1 HP instead of 0 once/rest)'],
+                    desc: 'Fierce warriors imbued with primal stamina and vigor.'
+                },
+                goliath: {
+                    name: 'Goliath',
+                    speed: 35,
+                    size: 'Medium',
+                    hasSubraces: false,
+                    traits: ['Giant Ancestry', 'Large Form'],
+                    desc: 'Towering descendants of giants, endowed with elemental power.'
+                },
+                aasimar: {
+                    name: 'Aasimar',
+                    speed: 30,
+                    size: 'Medium',
+                    darkvision: 60,
+                    hasSubraces: false,
+                    traits: ['Celestial Resistance', 'Healing Hands'],
+                    desc: 'Infused with the celestial light of the upper planes.'
+                }
+            },
+
+            classes: {
+                barbarian: { name: 'Barbarian', hitDie: 12, primary: 'str', saves: ['str', 'con'], armor: ['Light', 'Medium', 'Shields'], weapons: ['Simple', 'Martial'], masteriesCount: 2, subclasses: ['Path of the Berserker', 'Path of the Wild Heart', 'Path of the Zealot', 'Path of the World Tree'], desc: 'A fierce warrior of primal fury.' },
+                bard: { name: 'Bard', hitDie: 8, primary: 'cha', saves: ['dex', 'cha'], armor: ['Light'], weapons: ['Simple'], masteriesCount: 0, subclasses: ['College of Dance', 'College of Glamour', 'College of Lore', 'College of Valor'], spellcaster: true, desc: 'An inspiring magician.' },
+                cleric: { name: 'Cleric', hitDie: 8, primary: 'wis', saves: ['wis', 'cha'], armor: ['Light', 'Medium', 'Shields'], weapons: ['Simple'], masteriesCount: 0, subclasses: ['Life Domain', 'Light Domain', 'Trickery Domain', 'War Domain'], spellcaster: true, desc: 'A priestly champion.' },
+                druid: { name: 'Druid', hitDie: 8, primary: 'wis', saves: ['int', 'wis'], armor: ['Light', 'Shields'], weapons: ['Simple'], masteriesCount: 0, subclasses: ['Circle of the Land', 'Circle of the Moon', 'Circle of the Sea', 'Circle of the Stars'], spellcaster: true, desc: 'A practitioner of primal magic.' },
+                fighter: { name: 'Fighter', hitDie: 10, primary: 'str', saves: ['str', 'con'], armor: ['Light', 'Medium', 'Heavy', 'Shields'], weapons: ['Simple', 'Martial'], masteriesCount: 3, subclasses: ['Battle Master', 'Champion', 'Eldritch Knight', 'Psi Warrior'], desc: 'A master of martial combat.' },
+                monk: { name: 'Monk', hitDie: 8, primary: 'dex', saves: ['str', 'dex'], armor: ['None'], weapons: ['Simple', 'Martial'], masteriesCount: 0, subclasses: ['Warrior of Mercy', 'Warrior of Shadow', 'Warrior of the Elements', 'Warrior of Open Hand'], desc: 'A master of martial arts.' },
+                paladin: { name: 'Paladin', hitDie: 10, primary: 'str', saves: ['wis', 'cha'], armor: ['Light', 'Medium', 'Heavy', 'Shields'], weapons: ['Simple', 'Martial'], masteriesCount: 2, subclasses: ['Oath of Devotion', 'Oath of Glory', 'Oath of the Ancients', 'Oath of Vengeance'], spellcaster: true, desc: 'A holy warrior.' },
+                ranger: { name: 'Ranger', hitDie: 10, primary: 'dex', saves: ['str', 'dex'], armor: ['Light', 'Medium', 'Shields'], weapons: ['Simple', 'Martial'], masteriesCount: 2, subclasses: ['Beast Master', 'Fey Wanderer', 'Gloom Stalker', 'Hunter'], spellcaster: true, desc: 'A warrior of the wilderness.' },
+                rogue: { name: 'Rogue', hitDie: 8, primary: 'dex', saves: ['dex', 'int'], armor: ['Light'], weapons: ['Simple', 'Martial'], masteriesCount: 2, subclasses: ['Arcane Trickster', 'Assassin', 'Soulknife', 'Thief'], desc: 'A scoundrel who uses stealth.' },
+                sorcerer: { name: 'Sorcerer', hitDie: 6, primary: 'cha', saves: ['con', 'cha'], armor: ['None'], weapons: ['Simple'], masteriesCount: 0, subclasses: ['Aberrant Sorcery', 'Clockwork Sorcery', 'Draconic Sorcery', 'Wild Magic Sorcery'], spellcaster: true, desc: 'An innate spellcaster.' },
+                warlock: { name: 'Warlock', hitDie: 8, primary: 'cha', saves: ['wis', 'cha'], armor: ['Light'], weapons: ['Simple'], masteriesCount: 0, subclasses: ['Archfey Patron', 'Celestial Patron', 'Fiend Patron', 'Great Old One Patron'], spellcaster: true, desc: 'A wielder of otherworldly pact magic.' },
+                wizard: { name: 'Wizard', hitDie: 6, primary: 'int', saves: ['int', 'wis'], armor: ['None'], weapons: ['Simple'], masteriesCount: 0, subclasses: ['Abjurer', 'Diviner', 'Evoker', 'Illusionist'], spellcaster: true, desc: 'A scholarly magic-user.' }
+            },
+
+            backgrounds: {
+                acolyte: { name: 'Acolyte', stats: ['wis', 'cha', 'int'], feat: 'Magic Initiate (Cleric)', skills: ['Insight', 'Religion'], desc: 'Temple or religious community service.' },
+                artisan: { name: 'Artisan', stats: ['str', 'dex', 'int'], feat: 'Crafter', skills: ['Investigation', 'Persuasion'], desc: 'Master artisan apprenticeship.' },
+                charlatan: { name: 'Charlatan', stats: ['dex', 'cha', 'con'], feat: 'Skilled', skills: ['Deception', 'Slight of Hand'], desc: 'Disguises and scams.' },
+                criminal: { name: 'Criminal', stats: ['dex', 'con', 'int'], feat: 'Alert', skills: ['Deception', 'Stealth'], desc: 'Bending laws for profit.' },
+                entertainer: { name: 'Entertainer', stats: ['dex', 'cha', 'str'], feat: 'Musician', skills: ['Acrobatics', 'Performance'], desc: 'Thrives in front of an audience.' },
+                farmer: { name: 'Farmer', stats: ['str', 'con', 'wis'], feat: 'Tough', skills: ['Animal Handling', 'Nature'], desc: 'Cultivating crops and animals.' },
+                guard: { name: 'Guard', stats: ['str', 'con', 'wis'], feat: 'Alert', skills: ['Athletics', 'Perception'], desc: 'City watch or sentry.' },
+                guide: { name: 'Guide', stats: ['dex', 'con', 'wis'], feat: 'Magic Initiate (Druid)', skills: ['Stealth', 'Survival'], desc: 'Wilderness traveler.' },
+                hermit: { name: 'Hermit', stats: ['con', 'wis', 'cha'], feat: 'Healer', skills: ['Medicine', 'Religion'], desc: 'Solitude seeking enlightenment.' },
+                merchant: { name: 'Merchant', stats: ['cha', 'int', 'dex'], feat: 'Lucky', skills: ['Animal Handling', 'Persuasion'], desc: 'Trade routes.' },
+                noble: { name: 'Noble', stats: ['cha', 'int', 'str'], feat: 'Skilled', skills: ['History', 'Persuasion'], desc: 'Aristocratic elite.' },
+                sage: { name: 'Sage', stats: ['int', 'wis', 'con'], feat: 'Magic Initiate (Wizard)', skills: ['Arcana', 'History'], desc: 'Ancient lore and manuscripts.' },
+                sailor: { name: 'Sailor', stats: ['dex', 'str', 'con'], feat: 'Tavern Brawler', skills: ['Athletics', 'Perception'], desc: 'Seas and harbors.' },
+                soldier: { name: 'Soldier', stats: ['str', 'con', 'dex'], feat: 'Savage Attacker', skills: ['Athletics', 'Intimidation'], desc: 'Military tactics and battles.' },
+                wayfarer: { name: 'Wayfarer', stats: ['dex', 'wis', 'cha'], feat: 'Lucky', skills: ['Insight', 'Stealth'], desc: 'Roads and city alleys.' }
+            },
+
+            originFeats: {
+                'Alert': 'Add Proficiency Bonus to Initiative.',
+                'Crafter': 'Fast crafting speed and 20% discount.',
+                'Healer': 'Healer Kit restores d6+Prof HP.',
+                'Lucky': 'Gain Luck Points equal to Proficiency Bonus.',
+                'Magic Initiate (Cleric)': 'Learn 2 Cleric Cantrips and 1 Level-1 Cleric Spell.',
+                'Magic Initiate (Druid)': 'Learn 2 Druid Cantrips and 1 Level-1 Druid Spell.',
+                'Magic Initiate (Wizard)': 'Learn 2 Wizard Cantrips and 1 Level-1 Wizard Spell.',
+                'Musician': 'Grant Heroic Inspiration to allies.',
+                'Savage Attacker': 'Roll damage twice and use highest.',
+                'Skilled': 'Gain proficiency in 3 additional skills.',
+                'Tavern Brawler': 'Unarmed strike deals d6.',
+                'Tough': 'HP maximum increases by 2 per level.'
+            },
+
+            weaponMasteries: {
+                Cleave: 'Make second attack against another creature within 5ft.',
+                Flex: 'Use versatile damage die one-handed.',
+                Graze: 'Deal ability modifier damage on a missed attack.',
+                Nick: 'Extra attack from Light property as part of Attack action.',
+                Push: 'Push hit creature up to 10 feet away.',
+                Sap: 'Target has Disadvantage on next attack.',
+                Slow: 'Reduce target speed by 10 feet.',
+                Topple: 'Force Constitution save or fall Prone.',
+                Vex: 'Gain Advantage on next attack against target.'
+            },
+
+            skills: [
+                { name: 'Acrobatics', stat: 'dex' },
+                { name: 'Animal Handling', stat: 'wis' },
+                { name: 'Arcana', stat: 'int' },
+                { name: 'Athletics', stat: 'str' },
+                { name: 'Deception', stat: 'cha' },
+                { name: 'History', stat: 'int' },
+                { name: 'Insight', stat: 'wis' },
+                { name: 'Intimidation', stat: 'cha' },
+                { name: 'Investigation', stat: 'int' },
+                { name: 'Medicine', stat: 'wis' },
+                { name: 'Nature', stat: 'int' },
+                { name: 'Perception', stat: 'wis' },
+                { name: 'Performance', stat: 'cha' },
+                { name: 'Persuasion', stat: 'cha' },
+                { name: 'Religion', stat: 'int' },
+                { name: 'Slight of Hand', stat: 'dex' },
+                { name: 'Stealth', stat: 'dex' },
+                { name: 'Survival', stat: 'wis' }
+            ]
+        };
+
+        // CHARACTER MODEL
+        class CharacterModel {
+            constructor() {
+                this.name = 'Valerius Dawnblade';
+                this.alignment = 'Lawful Good';
+                this.level = 1;
+                this.backstory = '';
+                this.species = 'human';
+                this.subrace = 'default';
+                this.heroClass = 'fighter';
+                this.subclass = '';
+                this.background = 'soldier';
+                this.scoreMethod = 'standard';
+                
+                this.baseScores = { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 };
+                
+                this.asiPlus2 = 'str';
+                this.asiPlus1 = 'con';
+
+                this.selectedMasteries = ['Vex', 'Topple'];
+                this.armor = 'Chain Mail (Heavy, AC 16)';
+                this.weapon = 'Longsword (1d8 Slashing)';
+                this.skillProficiencies = ['Athletics', 'Intimidation', 'Perception', 'Survival'];
+                this.skillExpertise = [];
+            }
+
+            getProficiencyBonus() {
+                return Math.ceil(1 + (this.level / 4));
+            }
+
+            getFinalScores() {
+                const scores = { ...this.baseScores };
+                if (this.asiPlus2) scores[this.asiPlus2] += 2;
+                if (this.asiPlus1) scores[this.asiPlus1] += 1;
+                return scores;
+            }
+
+            getMod(stat) {
+                const final = this.getFinalScores()[stat];
+                return Math.floor((final - 10) / 2);
+            }
+
+            getMaxHP() {
+                const cls = DND2024_DATA.classes[this.heroClass];
+                const conMod = this.getMod('con');
+                let hp = cls.hitDie + conMod;
+                if (this.level > 1) {
+                    const avg = Math.floor(cls.hitDie / 2) + 1;
+                    hp += (this.level - 1) * (avg + conMod);
+                }
+                const bg = DND2024_DATA.backgrounds[this.background];
+                if (bg && bg.feat === 'Tough') hp += (this.level * 2);
+                if (this.species === 'dwarf' && this.subrace === 'hill_dwarf') hp += this.level;
+                return Math.max(1, hp);
+            }
+
+            getAC() {
+                const dexMod = this.getMod('dex');
+                if (this.armor.includes('Chain Mail')) return 16;
+                if (this.armor.includes('Leather')) return 11 + dexMod;
+                if (this.armor.includes('Plate')) return 18;
+                if (this.heroClass === 'barbarian') return 10 + dexMod + this.getMod('con');
+                if (this.heroClass === 'monk') return 10 + dexMod + this.getMod('wis');
+                return 10 + dexMod;
+            }
+
+            getInitiative() {
+                let init = this.getMod('dex');
+                const bg = DND2024_DATA.backgrounds[this.background];
+                if (bg && bg.feat === 'Alert') init += this.getProficiencyBonus();
+                return init;
+            }
+        }
+
+        // APPLICATION CONTROLLER
+        class CharacterForgeApp {
+            constructor() {
+                this.character = new CharacterModel();
+                this.activeTab = 'origins';
+            }
+
+            init() {
+                this.renderSpeciesGrid();
+                this.renderClassGrid();
+                this.renderBackgroundGrid();
+                this.renderAbilityScores();
+                this.renderEquipmentTab();
+                this.updateAllPreviews();
+                this.updateRulesContext();
+            }
+
+            switchTab(tabId) {
+                this.activeTab = tabId;
+                document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+
+                const activePanel = document.getElementById(`panel-${tabId}`);
+                if (activePanel) activePanel.classList.remove('hidden');
+
+                const activeBtn = document.getElementById(`tab-${tabId}`);
+                if (activeBtn) activeBtn.classList.add('active');
+
+                this.updateRulesContext();
+                if (tabId === 'equipment') this.renderEquipmentTab();
+                if (tabId === 'sheet') this.renderSheetTab();
+            }
+
+            showToast(title, msg) {
+                const toast = document.getElementById('toast');
+                document.getElementById('toastTitle').innerText = title;
+                document.getElementById('toastMessage').innerText = msg;
+                toast.classList.remove('translate-x-[120%]');
+                setTimeout(() => toast.classList.add('translate-x-[120%]'), 3500);
+            }
+
+            updateOriginInfo() {
+                this.character.name = document.getElementById('inputName').value || 'Unnamed Hero';
+                this.character.alignment = document.getElementById('inputAlignment').value;
+                this.character.level = parseInt(document.getElementById('inputLevel').value) || 1;
+                this.character.backstory = document.getElementById('inputBackstory').value;
+
+                const xpTable = [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000];
+                document.getElementById('xpDisplay').innerText = `XP: ${xpTable[this.character.level - 1].toLocaleString()}`;
+
+                this.updateAllPreviews();
+            }
+
+            renderSpeciesGrid() {
+                const grid = document.getElementById('speciesGrid');
+                grid.innerHTML = '';
+                for (let key in DND2024_DATA.species) {
+                    const sp = DND2024_DATA.species[key];
+                    const isSelected = this.character.species === key;
+                    const card = document.createElement('div');
+                    card.className = `cursor-pointer p-3 rounded-xl border ${isSelected ? 'border-horde-600 bg-horde-950/60' : 'border-neutral-800 bg-neutral-950/80'} hover:border-horde-500 transition text-center`;
+                    card.onclick = () => {
+                        this.character.species = key;
+                        this.character.subrace = sp.hasSubraces ? sp.subraces[0].id : 'default';
+                        this.renderSpeciesGrid();
+                        this.updateAllPreviews();
+                    };
+                    card.innerHTML = `
+                        <div class="font-fantasy font-bold text-sm text-white">${sp.name}</div>
+                        <div class="text-[10px] text-neutral-400 font-mono mt-0.5">${sp.speed}ft | ${sp.hasSubraces ? 'Has Subraces' : 'Standard'}</div>
+                    `;
+                    grid.appendChild(card);
+                }
+
+                // Subrace Picker & Detail Box
+                const activeSp = DND2024_DATA.species[this.character.species];
+                const subBox = document.getElementById('subraceContainer');
+                
+                if (activeSp.hasSubraces) {
+                    subBox.classList.remove('hidden');
+                    subBox.innerHTML = `
+                        <label class="block text-xs font-mono text-gold-400 uppercase font-bold mb-1"><i class="fa-solid fa-code-branch mr-1"></i> Select ${activeSp.name} Subrace:</label>
+                        <select onchange="app.character.subrace = this.value; app.renderSpeciesGrid(); app.updateAllPreviews();" class="w-full bg-neutral-900 border border-gold-600 rounded p-2 text-xs text-white font-bold">
+                            ${activeSp.subraces.map(sub => `<option value="${sub.id}" ${this.character.subrace === sub.id ? 'selected' : ''}>${sub.name} — ${sub.desc}</option>`).join('')}
+                        </select>
+                    `;
+                } else {
+                    subBox.classList.add('hidden');
+                }
+
+                const currentSubObj = activeSp.hasSubraces ? activeSp.subraces.find(s => s.id === this.character.subrace) : null;
+
+                const detail = document.getElementById('speciesDetailBox');
+                detail.innerHTML = `
+                    <div class="border-b border-neutral-800 pb-2 flex justify-between items-center">
+                        <div>
+                            <h3 class="font-fantasy font-bold text-lg text-gold-400">${activeSp.name} ${currentSubObj ? '(' + currentSubObj.name + ')' : ''}</h3>
+                            <p class="text-xs text-neutral-300 font-sans mt-0.5">${activeSp.desc}</p>
+                        </div>
+                        <span class="text-[10px] font-mono bg-horde-950 border border-horde-800 px-2.5 py-1 rounded text-gold-400">Source: 2024 PHB</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs font-mono my-2">
+                        <div><span class="text-neutral-400">Movement Speed:</span> <strong class="text-white">${activeSp.speed} ft</strong></div>
+                        <div><span class="text-neutral-400">Darkvision:</span> <strong class="text-gold-400">${activeSp.darkvision ? activeSp.darkvision + ' ft' : 'None'}</strong></div>
+                    </div>
+                    <div class="space-y-1 text-xs">
+                        <div class="font-bold font-mono text-horde-400 uppercase">Special Racial & Subrace Traits:</div>
+                        <ul class="list-disc list-inside text-neutral-300 space-y-0.5">
+                            ${activeSp.traits.map(t => `<li>${t}</li>`).join('')}
+                            ${currentSubObj ? `<li class="text-gold-300 font-bold">Subrace Trait (${currentSubObj.name}): ${currentSubObj.desc}</li>` : ''}
+                        </ul>
+                    </div>
+                `;
+            }
+
+            renderClassGrid() {
+                const grid = document.getElementById('classListGrid');
+                grid.innerHTML = '';
+                for (let key in DND2024_DATA.classes) {
+                    const cls = DND2024_DATA.classes[key];
+                    const isSelected = this.character.heroClass === key;
+                    const card = document.createElement('div');
+                    card.className = `cursor-pointer p-3 rounded-xl border ${isSelected ? 'border-horde-600 bg-horde-950/60' : 'border-neutral-800 bg-neutral-950/80'} hover:border-horde-500 transition text-center`;
+                    card.onclick = () => {
+                        this.character.heroClass = key;
+                        this.character.subclass = '';
+                        this.renderClassGrid();
+                        this.renderEquipmentTab();
+                        this.updateAllPreviews();
+                    };
+                    card.innerHTML = `
+                        <div class="font-fantasy font-bold text-sm text-white">${cls.name}</div>
+                        <div class="text-[10px] text-horde-400 font-mono mt-0.5">Hit Die: d${cls.hitDie}</div>
+                    `;
+                    grid.appendChild(card);
+                }
+
+                const activeCls = DND2024_DATA.classes[this.character.heroClass];
+                const detail = document.getElementById('classDetailBox');
+                detail.innerHTML = `
+                    <div class="border-b border-neutral-800 pb-2">
+                        <h3 class="font-fantasy font-bold text-lg text-gold-400">${activeCls.name} Overview</h3>
+                        <p class="text-xs text-neutral-300 font-sans mt-0.5">${activeCls.desc}</p>
+                    </div>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs font-mono">
+                        <div class="bg-neutral-900 p-2 rounded"><span class="text-neutral-400">Primary Stat:</span> <strong class="text-gold-400 uppercase">${activeCls.primary}</strong> (Source: Class Core)</div>
+                        <div class="bg-neutral-900 p-2 rounded"><span class="text-neutral-400">Saving Throws:</span> <strong class="text-white uppercase">${activeCls.saves.join(', ')}</strong> (Source: Class Proficiencies)</div>
+                        <div class="bg-neutral-900 p-2 rounded"><span class="text-neutral-400">Armor Prof:</span> <strong class="text-white">${activeCls.armor.join(', ')}</strong></div>
+                        <div class="bg-neutral-900 p-2 rounded"><span class="text-neutral-400">Weapon Masteries:</span> <strong class="text-horde-400">${activeCls.masteriesCount} Allowed</strong></div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-mono text-gold-400 uppercase font-bold mb-1">Select Subclass (Unlocked at Level 3 in 2024 PHB):</label>
+                        <select onchange="app.character.subclass = this.value; app.updateAllPreviews();" class="w-full bg-neutral-900 border border-neutral-700 rounded p-2 text-xs text-white">
+                            <option value="">-- Core Class (No Subclass Selected) --</option>
+                            ${activeCls.subclasses.map(sub => `<option value="${sub}" ${this.character.subclass === sub ? 'selected' : ''}>${sub}</option>`).join('')}
+                        </select>
+                    </div>
+                `;
+            }
+
+            renderBackgroundGrid() {
+                const grid = document.getElementById('backgroundGrid');
+                grid.innerHTML = '';
+                for (let key in DND2024_DATA.backgrounds) {
+                    const bg = DND2024_DATA.backgrounds[key];
+                    const isSelected = this.character.background === key;
+                    const card = document.createElement('div');
+                    card.className = `cursor-pointer p-2.5 rounded-xl border ${isSelected ? 'border-gold-500 bg-gold-950/40' : 'border-neutral-800 bg-neutral-950/80'} hover:border-gold-400 transition text-center`;
+                    card.onclick = () => {
+                        this.character.background = key;
+                        this.renderBackgroundGrid();
+                        this.updateAllPreviews();
+                    };
+                    card.innerHTML = `
+                        <div class="font-fantasy font-bold text-xs text-white">${bg.name}</div>
+                        <div class="text-[10px] text-gold-400 font-mono mt-0.5">${bg.feat}</div>
+                    `;
+                    grid.appendChild(card);
+                }
+
+                const activeBg = DND2024_DATA.backgrounds[this.character.background];
+                const featDesc = DND2024_DATA.originFeats[activeBg.feat] || '';
+                const detail = document.getElementById('backgroundDetailBox');
+                detail.innerHTML = `
+                    <div class="border-b border-neutral-800 pb-2">
+                        <h3 class="font-fantasy font-bold text-base text-gold-400">${activeBg.name} Background Details</h3>
+                        <p class="text-xs text-neutral-300 font-sans mt-0.5">${activeBg.desc}</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                        <div class="bg-neutral-900 p-2.5 rounded-lg border border-neutral-800">
+                            <div class="font-bold text-gold-400 font-mono mb-1"><i class="fa-solid fa-star mr-1"></i> Origin Feat: ${activeBg.feat} (Source: Background)</div>
+                            <div class="text-neutral-300 leading-relaxed">${featDesc}</div>
+                        </div>
+                        <div class="bg-neutral-900 p-2.5 rounded-lg border border-neutral-800 space-y-2 font-mono">
+                            <div><span class="text-neutral-400">Skill Proficiencies:</span> <strong class="text-white">${activeBg.skills.join(', ')}</strong> (Source: Background)</div>
+                            <div>
+                                <span class="text-neutral-400 block mb-1">Ability Score Increases (+2 / +1) (Source: Background):</span>
+                                <div class="flex gap-2">
+                                    <select onchange="app.character.asiPlus2 = this.value; app.renderAbilityScores(); app.updateAllPreviews();" class="bg-neutral-950 border border-gold-600 rounded p-1 text-gold-400 font-bold">
+                                        ${activeBg.stats.map(s => `<option value="${s}" ${this.character.asiPlus2 === s ? 'selected' : ''}>+2 ${s.toUpperCase()}</option>`).join('')}
+                                    </select>
+                                    <select onchange="app.character.asiPlus1 = this.value; app.renderAbilityScores(); app.updateAllPreviews();" class="bg-neutral-950 border border-gold-600 rounded p-1 text-gold-400 font-bold">
+                                        ${activeBg.stats.map(s => `<option value="${s}" ${this.character.asiPlus1 === s ? 'selected' : ''}>+1 ${s.toUpperCase()}</option>`).join('')}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            setScoreMethod(method) {
+                this.character.scoreMethod = method;
+                ['standard', 'pointbuy', 'roll', 'custom'].forEach(m => {
+                    const btn = document.getElementById(`btn-method-${m}`);
+                    if (m === method) {
+                        btn.className = "px-3.5 py-1.5 rounded-lg text-xs font-mono border border-horde-600 bg-horde-950 text-white font-bold transition";
+                    } else {
+                        btn.className = "px-3.5 py-1.5 rounded-lg text-xs font-mono border border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-white transition";
+                    }
+                });
+
+                const toolBox = document.getElementById('methodToolBox');
+                if (method === 'pointbuy') {
+                    toolBox.innerHTML = `Point Buy Active: Spend 27 points across attributes (Scores 8 to 15). Cost Table: 8=0, 9=1, 10=2, 11=3, 12=4, 13=5, 14=7, 15=9.`;
+                } else if (method === 'roll') {
+                    toolBox.innerHTML = `
+                        <div class="flex items-center justify-between">
+                            <span>Roll 4d6 drop lowest for each attribute:</span>
+                            <button onclick="app.rollAllScores()" class="bg-horde-800 hover:bg-horde-700 text-white px-3 py-1 rounded font-bold transition"><i class="fa-solid fa-dice-d20 text-gold-400 mr-1"></i> Roll All Stats</button>
+                        </div>
+                    `;
+                } else {
+                    toolBox.innerHTML = `Standard Array assigned: [15, 14, 13, 12, 10, 8]. Adjust assignment grid below.`;
+                }
+                this.renderAbilityScores();
+            }
+
+            rollAllScores() {
+                const rollStat = () => {
+                    const rolls = [1, 2, 3, 4].map(() => Math.floor(Math.random() * 6) + 1);
+                    rolls.sort((a, b) => a - b);
+                    return rolls[1] + rolls[2] + rolls[3];
+                };
+                ['str', 'dex', 'con', 'int', 'wis', 'cha'].forEach(stat => {
+                    this.character.baseScores[stat] = rollStat();
+                });
+                this.renderAbilityScores();
+                this.updateAllPreviews();
+                this.showToast("Dice Rolled!", "Generated 4d6 drop lowest scores for all stats.");
+            }
+
+            renderAbilityScores() {
+                const grid = document.getElementById('abilityScoresGrid');
+                grid.innerHTML = '';
+                const labels = { str: 'STR', dex: 'DEX', con: 'CON', int: 'INT', wis: 'WIS', cha: 'CHA' };
+
+                for (let stat in this.character.baseScores) {
+                    const base = this.character.baseScores[stat];
+                    let bgBonus = 0;
+                    if (this.character.asiPlus2 === stat) bgBonus += 2;
+                    if (this.character.asiPlus1 === stat) bgBonus += 1;
+                    
+                    const final = base + bgBonus;
+                    const mod = Math.floor((final - 10) / 2);
+                    const modStr = mod >= 0 ? `+${mod}` : `${mod}`;
+
+                    const card = document.createElement('div');
+                    card.className = "bg-neutral-950 border border-neutral-800 rounded-xl p-3 text-center space-y-1.5";
+                    card.innerHTML = `
+                        <div class="text-xs font-mono font-bold text-horde-400">${labels[stat]}</div>
+                        <input type="number" min="3" max="18" value="${base}" onchange="app.character.baseScores['${stat}'] = parseInt(this.value)||8; app.renderAbilityScores(); app.updateAllPreviews();"
+                            class="w-full text-center bg-neutral-900 border border-neutral-700 rounded text-base font-fantasy font-bold text-white py-1">
+                        <div class="text-[10px] font-mono text-neutral-400 flex justify-between px-1">
+                            <span>Base: ${base}</span>
+                            <span class="text-gold-400">Background: +${bgBonus}</span>
+                        </div>
+                        <div class="text-xs font-mono font-bold text-gold-400 border-t border-neutral-800 pt-1">Total: ${final} (${modStr})</div>
+                    `;
+                    grid.appendChild(card);
+                }
+            }
+
+            renderEquipmentTab() {
+                const skillGrid = document.getElementById('skillCustomizerGrid');
+                skillGrid.innerHTML = '';
+                document.getElementById('skillSlotCount').innerText = `Configured Proficiencies: ${this.character.skillProficiencies.length}`;
+
+                DND2024_DATA.skills.forEach(sk => {
+                    const isProf = this.character.skillProficiencies.includes(sk.name);
+                    const div = document.createElement('label');
+                    div.className = `cursor-pointer p-2 rounded border ${isProf ? 'border-horde-600 bg-horde-950/40 text-white' : 'border-neutral-800 bg-neutral-900 text-neutral-400'} flex items-center justify-between text-xs transition`;
+                    div.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <input type="checkbox" ${isProf ? 'checked' : ''} onchange="app.toggleSkillProficiency('${sk.name}')" class="rounded bg-neutral-950 border-neutral-700 text-horde-600">
+                            <span>${sk.name} <span class="text-[10px] text-neutral-500">(${sk.stat.toUpperCase()})</span></span>
+                        </div>
+                        <span class="text-[10px] font-mono text-gold-400">${isProf ? 'Proficient' : ''}</span>
+                    `;
+                    skillGrid.appendChild(div);
+                });
+
+                // Masteries Grid
+                const masteryGrid = document.getElementById('weaponMasteryGrid');
+                masteryGrid.innerHTML = '';
+                const cls = DND2024_DATA.classes[this.character.heroClass];
+                document.getElementById('masterySlotCount').innerText = `Masteries Allowed: ${cls.masteriesCount}`;
+
+                for (let mName in DND2024_DATA.weaponMasteries) {
+                    const isSelected = this.character.selectedMasteries.includes(mName);
+                    const card = document.createElement('div');
+                    card.className = `cursor-pointer p-2 rounded-lg border ${isSelected ? 'border-gold-500 bg-gold-950/50 text-gold-300 font-bold' : 'border-neutral-800 bg-neutral-950 text-neutral-400'} hover:border-gold-400 text-xs transition`;
+                    card.onclick = () => {
+                        if (isSelected) {
+                            this.character.selectedMasteries = this.character.selectedMasteries.filter(m => m !== mName);
+                        } else {
+                            if (this.character.selectedMasteries.length < cls.masteriesCount) {
+                                this.character.selectedMasteries.push(mName);
+                            } else {
+                                this.showToast("Mastery Limit", `Your class allows max ${cls.masteriesCount} masteries.`);
+                            }
+                        }
+                        this.renderEquipmentTab();
+                        this.updateAllPreviews();
+                    };
+                    card.innerText = mName;
+                    masteryGrid.appendChild(card);
+                }
+
+                // Armor Options
+                const armorList = document.getElementById('armorSelectionList');
+                const armors = ['Unarmored', 'Leather Armor (Light, AC 11+DEX)', 'Chain Mail (Heavy, AC 16)', 'Plate Armor (Heavy, AC 18)'];
+                armorList.innerHTML = armors.map(a => `
+                    <label class="flex items-center gap-2 cursor-pointer p-2 rounded bg-neutral-900 border border-neutral-800 hover:border-horde-500">
+                        <input type="radio" name="armorSelect" value="${a}" ${this.character.armor === a ? 'checked' : ''} onchange="app.character.armor = this.value; app.updateAllPreviews();">
+                        <span>${a}</span>
+                    </label>
+                `).join('');
+
+                // Weapon Options
+                const weaponList = document.getElementById('weaponSelectionList');
+                const weapons = ['Longsword (1d8 Slashing, Versatile)', 'Greatsword (2d6 Slashing, Heavy)', 'Shortbow (1d6 Piercing, Two-Handed)', 'Rapier (1d8 Piercing, Finesse)'];
+                weaponList.innerHTML = weapons.map(w => `
+                    <label class="flex items-center gap-2 cursor-pointer p-2 rounded bg-neutral-900 border border-neutral-800 hover:border-horde-500">
+                        <input type="radio" name="weaponSelect" value="${w}" ${this.character.weapon === w ? 'checked' : ''} onchange="app.character.weapon = this.value; app.updateAllPreviews();">
+                        <span>${w}</span>
+                    </label>
+                `).join('');
+            }
+
+            toggleSkillProficiency(skillName) {
+                if (this.character.skillProficiencies.includes(skillName)) {
+                    this.character.skillProficiencies = this.character.skillProficiencies.filter(s => s !== skillName);
+                } else {
+                    this.character.skillProficiencies.push(skillName);
+                }
+                this.renderEquipmentTab();
+                this.updateAllPreviews();
+            }
+
+            renderSheetTab() {
+                const c = this.character;
+                document.getElementById('sheetHP').innerText = `${c.getMaxHP()} / ${c.getMaxHP()}`;
+                document.getElementById('sheetAC').innerText = c.getAC();
+                document.getElementById('sheetInit').innerText = (c.getInitiative() >= 0 ? '+' : '') + c.getInitiative();
+                document.getElementById('sheetProf').innerText = `+${c.getProficiencyBonus()}`;
+                document.getElementById('sheetSpeed').innerText = `${DND2024_DATA.species[c.species].speed} ft`;
+                document.getElementById('sheetPassivePerc').innerText = 10 + c.getMod('wis') + (c.skillProficiencies.includes('Perception') ? c.getProficiencyBonus() : 0);
+
+                // Abilities Grid with exact source breakdown subtext
+                const abGrid = document.getElementById('sheetAbilitiesGrid');
+                abGrid.innerHTML = '';
+                for (let stat in c.getFinalScores()) {
+                    const base = c.baseScores[stat];
+                    let bgBonus = 0;
+                    if (c.asiPlus2 === stat) bgBonus += 2;
+                    if (c.asiPlus1 === stat) bgBonus += 1;
+                    const score = c.getFinalScores()[stat];
+                    const mod = c.getMod(stat);
+                    const modStr = mod >= 0 ? `+${mod}` : `${mod}`;
+
+                    const div = document.createElement('div');
+                    div.className = "bg-neutral-900 border border-neutral-800 p-2 rounded flex items-center justify-between cursor-pointer hover:border-gold-500 transition";
+                    div.onclick = () => this.rollDice(`1d20 ${modStr}`, `${stat.toUpperCase()} Ability Check`);
+                    div.innerHTML = `
+                        <div>
+                            <div class="text-xs font-bold text-white uppercase">${stat} (${score})</div>
+                            <div class="text-[9px] text-neutral-400 font-mono">Base: ${base} + Background ASI: +${bgBonus}</div>
+                        </div>
+                        <span class="text-sm font-bold text-gold-400 font-fantasy">${modStr}</span>
+                    `;
+                    abGrid.appendChild(div);
+                }
+
+                // Saving Throws with source indicators
+                const savesList = document.getElementById('sheetSavesList');
+                savesList.innerHTML = '';
+                const cls = DND2024_DATA.classes[c.heroClass];
+                ['str', 'dex', 'con', 'int', 'wis', 'cha'].forEach(stat => {
+                    const isProf = cls.saves.includes(stat);
+                    let saveMod = c.getMod(stat) + (isProf ? c.getProficiencyBonus() : 0);
+                    const saveStr = saveMod >= 0 ? `+${saveMod}` : `${saveMod}`;
+                    const row = document.createElement('div');
+                    row.className = "flex items-center justify-between p-1.5 rounded bg-neutral-900/60 hover:bg-neutral-900 cursor-pointer";
+                    row.onclick = () => this.rollDice(`1d20 ${saveStr}`, `${stat.toUpperCase()} Saving Throw`);
+                    row.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid ${isProf ? 'fa-circle text-gold-400' : 'fa-circle-dot text-neutral-600'} text-[10px]"></i>
+                            <span class="uppercase text-neutral-200">${stat} Save <span class="text-[9px] text-neutral-500">${isProf ? '(Class Proficient)' : '(Ability Only)'}</span></span>
+                        </div>
+                        <span class="font-bold text-gold-400">${saveStr}</span>
+                    `;
+                    savesList.appendChild(row);
+                });
+
+                // Skills List with source indicators
+                const skillsList = document.getElementById('sheetSkillsList');
+                skillsList.innerHTML = '';
+                DND2024_DATA.skills.forEach(sk => {
+                    const isProf = c.skillProficiencies.includes(sk.name);
+                    let mod = c.getMod(sk.stat) + (isProf ? c.getProficiencyBonus() : 0);
+                    const modStr = mod >= 0 ? `+${mod}` : `${mod}`;
+                    const row = document.createElement('div');
+                    row.className = "flex items-center justify-between p-1.5 rounded bg-neutral-900/60 hover:bg-neutral-900 cursor-pointer";
+                    row.onclick = () => this.rollDice(`1d20 ${modStr}`, `${sk.name} (${sk.stat.toUpperCase()}) Skill Check`);
+                    row.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid ${isProf ? 'fa-square text-horde-500' : 'fa-square-minus text-neutral-700'} text-[10px]"></i>
+                            <span class="text-neutral-200">${sk.name} <span class="text-[9px] text-neutral-400">(${sk.stat.toUpperCase()}) ${isProf ? '[Proficient]' : ''}</span></span>
+                        </div>
+                        <span class="font-bold text-white">${modStr}</span>
+                    `;
+                    skillsList.appendChild(row);
+                });
+
+                // Attacks & Masteries
+                const attacksList = document.getElementById('sheetAttacksList');
+                const strMod = c.getMod('str');
+                const atkBonus = strMod + c.getProficiencyBonus();
+                attacksList.innerHTML = `
+                    <div class="p-2.5 bg-neutral-900 border border-neutral-800 rounded-lg space-y-1">
+                        <div class="flex justify-between font-bold text-white">
+                            <span>${c.weapon}</span>
+                            <button onclick="app.rollDice('1d20 + ${atkBonus}', 'Attack Roll (${c.weapon})')" class="text-gold-400 hover:text-gold-300"><i class="fa-solid fa-dice-d20"></i> +${atkBonus} to Hit</button>
+                        </div>
+                        <div class="text-[11px] text-neutral-400 flex justify-between">
+                            <span>Damage: 1d8 + ${strMod} Slashing (Source: STR Mod + Weapon)</span>
+                            <span class="text-horde-400 font-bold">Masteries: ${c.selectedMasteries.join(', ') || 'None'}</span>
+                        </div>
+                    </div>
+                `;
+
+                // Features
+                const featuresList = document.getElementById('sheetFeaturesList');
+                const sp = DND2024_DATA.species[c.species];
+                const bg = DND2024_DATA.backgrounds[c.background];
+                const currentSubObj = sp.hasSubraces ? sp.subraces.find(s => s.id === c.subrace) : null;
+                
+                featuresList.innerHTML = `
+                    <div class="p-2 bg-neutral-900 rounded border border-neutral-800">
+                        <strong class="text-gold-400 block">${sp.name} ${currentSubObj ? '(' + currentSubObj.name + ')' : ''} Traits:</strong>
+                        <div class="text-neutral-400 text-xs">${sp.traits.join(' • ')} ${currentSubObj ? '• ' + currentSubObj.desc : ''}</div>
+                    </div>
+                    <div class="p-2 bg-neutral-900 rounded border border-neutral-800">
+                        <strong class="text-horde-400 block">Origin Feat (${bg.feat}) (Source: Background):</strong>
+                        <div class="text-neutral-400 text-xs">${DND2024_DATA.originFeats[bg.feat]}</div>
+                    </div>
+                `;
+            }
+
+            rollDice(expression, label = 'Dice Roll') {
+                const log = document.getElementById('sheetRollLog');
+                if (!log) return;
+                
+                let rollVal = Math.floor(Math.random() * 20) + 1;
+                let mod = 0;
+                if (expression.includes('+')) mod = parseInt(expression.split('+')[1]) || 0;
+                if (expression.includes('-')) mod = -parseInt(expression.split('-')[1]) || 0;
+                
+                let total = rollVal + mod;
+                
+                const entry = document.createElement('div');
+                entry.className = "p-1 border-b border-neutral-800 flex justify-between items-center";
+                entry.innerHTML = `
+                    <span class="text-neutral-300 font-bold">[${label}]</span>
+                    <span class="text-gold-400 font-bold">d20 (${rollVal}) ${mod >= 0 ? '+' : ''}${mod} = <span class="text-white text-sm font-fantasy">${total}</span></span>
+                `;
+                log.prepend(entry);
+                this.showToast("Dice Rolled", `${label}: Total ${total}`);
+            }
+
+            updateAllPreviews() {
+                const c = this.character;
+                const titleName = c.name || 'Unnamed Adventurer';
+                const sp = DND2024_DATA.species[c.species];
+                const subObj = sp.hasSubraces ? sp.subraces.find(s => s.id === c.subrace) : null;
+                const spName = `${sp.name} ${subObj ? '(' + subObj.name + ')' : ''}`;
+                const clsName = DND2024_DATA.classes[c.heroClass].name;
+                const bgName = DND2024_DATA.backgrounds[c.background].name;
+
+                document.getElementById('sidebarName').innerText = titleName;
+                document.getElementById('sidebarSpecies').innerText = spName;
+                document.getElementById('sidebarClass').innerText = `${clsName} ${c.level}`;
+                document.getElementById('sidebarBackground').innerText = `Background: ${bgName}`;
+
+                document.getElementById('sidebarHP').innerText = c.getMaxHP();
+                document.getElementById('sidebarAC').innerText = c.getAC();
+                document.getElementById('sidebarInit').innerText = (c.getInitiative() >= 0 ? '+' : '') + c.getInitiative();
+                document.getElementById('sidebarProf').innerText = `+${c.getProficiencyBonus()}`;
+
+                document.getElementById('sidebarOriginFeat').innerText = `${DND2024_DATA.backgrounds[c.background].feat} (Background)`;
+                document.getElementById('sidebarWeaponMasteries').innerText = c.selectedMasteries.join(', ') || 'None Selected';
+
+                // Sidebar Stat Breakdown with Individual Attribute Totals
+                const grid = document.getElementById('sidebarStatsGrid');
+                grid.innerHTML = '';
+                for (let stat in c.getFinalScores()) {
+                    const base = c.baseScores[stat];
+                    let bgBonus = 0;
+                    if (c.asiPlus2 === stat) bgBonus += 2;
+                    if (c.asiPlus1 === stat) bgBonus += 1;
+                    const score = c.getFinalScores()[stat];
+                    const mod = c.getMod(stat);
+                    const modStr = mod >= 0 ? `+${mod}` : `${mod}`;
+
+                    const div = document.createElement('div');
+                    div.className = "bg-neutral-900 border border-neutral-800 rounded p-1.5 text-left";
+                    div.innerHTML = `
+                        <div class="flex justify-between items-center text-[10px] font-mono text-neutral-400 font-bold">
+                            <span class="uppercase">${stat}</span>
+                            <span class="text-gold-400 font-bold text-xs">${score} (${modStr})</span>
+                        </div>
+                        <div class="text-[9px] font-mono text-neutral-500 truncate mt-0.5">Base:${base}|Asi:+${bgBonus}</div>
+                    `;
+                    grid.appendChild(div);
+                }
+            }
+
+            updateRulesContext() {
+                const container = document.getElementById('rulesContextContent');
+                const contextRules = {
+                    origins: `<div class="font-bold text-gold-400 border-b border-neutral-800 pb-1">5.5e Origin Rules</div><p class="mt-1">Define your core background, name, alignment, and starting level.</p>`,
+                    species: `<div class="font-bold text-gold-400 border-b border-neutral-800 pb-1">Subraces Added (1-to-1)</div><p class="mt-1">Official 2024 subraces for Elf (High, Wood, Drow), Dwarf (Hill, Mountain), Gnome, Tiefling, Halfling, and Dragonborn are fully integrated.</p>`,
+                    class: `<div class="font-bold text-gold-400 border-b border-neutral-800 pb-1">Subclass at Level 3</div><p class="mt-1">Every class selects its subclass at Level 3.</p>`,
+                    background: `<div class="font-bold text-gold-400 border-b border-neutral-800 pb-1">Background Mechanics</div><p class="mt-1">Backgrounds grant +2/+1 ASIs, Skill Proficiencies, and Origin Feats.</p>`,
+                    abilities: `<div class="font-bold text-gold-400 border-b border-neutral-800 pb-1">Source Breakdowns</div><p class="mt-1">Every stat and bonus clearly displays its exact source (Base Score + Background ASI) without compromising layout.</p>`,
+                    equipment: `<div class="font-bold text-gold-400 border-b border-neutral-800 pb-1">Custom Skills & Masteries</div><p class="mt-1">Toggle skill proficiencies freely for Humans and all classes. Assign 2024 weapon masteries.</p>`,
+                    sheet: `<div class="font-bold text-gold-400 border-b border-neutral-800 pb-1">Interactive Sheet</div><p class="mt-1">Click any stat or skill on the sheet to trigger interactive dice rolls with full modifier calculations.</p>`
+                };
+                container.innerHTML = contextRules[this.activeTab] || contextRules.origins;
+            }
+
+            exportJSON() {
+                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(this.character, null, 2));
+                const downloadAnchor = document.createElement('a');
+                downloadAnchor.setAttribute("href", dataStr);
+                downloadAnchor.setAttribute("download", `${this.character.name.replace(/\s+/g, '_')}_5e2024_sheet.json`);
+                document.body.appendChild(downloadAnchor);
+                downloadAnchor.click();
+                downloadAnchor.remove();
+            }
+
+            exportTextSummary() {
+                const c = this.character;
+                const summary = `
+==================================================
+D&D 5.5e (2024 PHB) CHARACTER SHEET SUMMARY
+==================================================
+Name: ${c.name}
+Level: ${c.level} ${DND2024_DATA.classes[c.heroClass].name}
+Species: ${DND2024_DATA.species[c.species].name} (${c.subrace})
+Background: ${DND2024_DATA.backgrounds[c.background].name}
+Alignment: ${c.alignment}
+
+VITAL STATS:
+HP: ${c.getMaxHP()} | AC: ${c.getAC()} | Initiative: +${c.getInitiative()} | Prof Bonus: +${c.getProficiencyBonus()}
+
+FINAL ABILITY SCORES (With Sources):
+STR: ${c.getFinalScores().str} (${c.getMod('str')}) [Base:${c.baseScores.str}]
+DEX: ${c.getFinalScores().dex} (${c.getMod('dex')}) [Base:${c.baseScores.dex}]
+CON: ${c.getFinalScores().con} (${c.getMod('con')}) [Base:${c.baseScores.con}]
+INT: ${c.getFinalScores().int} (${c.getMod('int')}) [Base:${c.baseScores.int}]
+WIS: ${c.getFinalScores().wis} (${c.getMod('wis')}) [Base:${c.baseScores.wis}]
+CHA: ${c.getFinalScores().cha} (${c.getMod('cha')}) [Base:${c.baseScores.cha}]
+
+ORIGIN FEAT: ${DND2024_DATA.backgrounds[c.background].feat} (Background)
+WEAPON MASTERIES: ${c.selectedMasteries.join(', ')}
+SKILL PROFICIENCIES: ${c.skillProficiencies.join(', ')}
+==================================================
+`;
+                navigator.clipboard.writeText(summary).then(() => {
+                    this.showToast("Copied!", "Character summary copied to clipboard.");
+                });
+            }
+
+            resetCharacter() {
+                this.character = new CharacterModel();
+                this.init();
+                this.switchTab('origins');
+                this.showToast("Reset Complete", "Character sheet cleared to standard defaults.");
+            }
+        }
+
+        window.onload = function() {
+            window.app = new CharacterForgeApp();
+            window.app.init();
+
+            const canvas = document.getElementById('particleCanvas');
+            if (canvas) {
+                const ctx = canvas.getContext('2d');
+                let width = canvas.width = window.innerWidth;
+                let height = canvas.height = window.innerHeight;
+
+                window.onresize = () => {
+                    width = canvas.width = window.innerWidth;
+                    height = canvas.height = window.innerHeight;
+                };
+
+                const particles = Array.from({ length: 45 }, () => ({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    size: Math.random() * 2 + 1,
+                    speedY: -Math.random() * 1.2 - 0.2,
+                    opacity: Math.random() * 0.5 + 0.2
+                }));
+
+                function animate() {
+                    ctx.clearRect(0, 0, width, height);
+                    particles.forEach(p => {
+                        p.y += p.speedY;
+                        if (p.y < 0) p.y = height;
+                        ctx.fillStyle = `rgba(225, 29, 72, ${p.opacity})`;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                    requestAnimationFrame(animate);
+                }
+                animate();
+            }
+        };
+    </script>
+</body>
+</html>
